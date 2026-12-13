@@ -1,0 +1,132 @@
+{
+  "name": "panel_passage",
+  "description": "Compare comic balloon orders and return a single order for one-panel reading, the DOM and keyboard focus. Supply order to use a specific sequence, or omit it to use the visual order.",
+  "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": false
+  },
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": ["page"],
+    "properties": {
+      "page": {
+        "type": "object",
+        "required": ["panels", "balloons", "authoredOrder"],
+        "properties": {
+          "direction": { "enum": ["ltr", "rtl"], "default": "ltr" },
+          "panels": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/panel" }
+          },
+          "balloons": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/balloon" }
+          },
+          "authoredOrder": { "$ref": "#/$defs/order" },
+          "domOrder": {
+            "$ref": "#/$defs/ids",
+            "description": "Optional observed DOM order containing every balloon ID exactly once."
+          },
+          "focusOrder": {
+            "$ref": "#/$defs/ids",
+            "description": "Optional observed keyboard focus order containing every balloon ID exactly once."
+          }
+        }
+      },
+      "order": { "$ref": "#/$defs/order" }
+    },
+    "$defs": {
+      "id": { "type": "string", "minLength": 1 },
+      "ids": {
+        "type": "array",
+        "items": { "$ref": "#/$defs/id" },
+        "uniqueItems": true
+      },
+      "order": {
+        "type": "array",
+        "description": "All panels exactly once, each containing all and only its own balloons exactly once.",
+        "items": {
+          "type": "object",
+          "required": ["panelId", "balloonIds"],
+          "properties": {
+            "panelId": { "$ref": "#/$defs/id" },
+            "balloonIds": { "$ref": "#/$defs/ids" }
+          }
+        }
+      },
+      "panel": {
+        "type": "object",
+        "required": ["id", "x", "y", "w", "h"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "w": { "type": "number", "exclusiveMinimum": 0 },
+          "h": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      },
+      "balloon": {
+        "type": "object",
+        "required": ["id", "panelId", "speaker", "text", "x", "y"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "panelId": { "$ref": "#/$defs/id" },
+          "speaker": { "type": "string" },
+          "text": { "type": "string" },
+          "x": { "type": "number" },
+          "y": { "type": "number" }
+        }
+      }
+    }
+  },
+  "outputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["visualOrder", "inversions", "order", "onePanelSequence", "domOrder", "focusOrder"],
+    "properties": {
+      "visualOrder": { "$ref": "#/$defs/order" },
+      "inversions": {
+        "type": "array",
+        "items": { "$ref": "#/$defs/inversion" },
+        "description": "Disagreements in the original page supplied to the tool."
+      },
+      "order": { "$ref": "#/$defs/order" },
+      "onePanelSequence": { "$ref": "#/$defs/order" },
+      "domOrder": { "$ref": "#/$defs/ids" },
+      "focusOrder": { "$ref": "#/$defs/ids" }
+    },
+    "$defs": {
+      "id": { "type": "string", "minLength": 1 },
+      "ids": {
+        "type": "array",
+        "items": { "$ref": "#/$defs/id" },
+        "uniqueItems": true
+      },
+      "order": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["panelId", "balloonIds"],
+          "properties": {
+            "panelId": { "$ref": "#/$defs/id" },
+            "balloonIds": { "$ref": "#/$defs/ids" }
+          }
+        }
+      },
+      "inversion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["comparison", "expectedFirst", "expectedSecond", "reason"],
+        "properties": {
+          "comparison": { "enum": ["visual-authored", "authored-dom", "authored-focus"] },
+          "expectedFirst": { "$ref": "#/$defs/id" },
+          "expectedSecond": { "$ref": "#/$defs/id" },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  }
+}

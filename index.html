@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Check comic dialogue order across a whole page and a one-panel reader.">
+  <title>Panel Passage</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame masthead-inner">
+      <h1 class="wordmark">
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="1" y="1" width="30" height="30" rx="7" fill="currentColor"/>
+          <path d="M8 8h7v16H8zm10 0h6v7h-6zm0 10h6v6h-6z" fill="#fff"/>
+        </svg>
+        Panel Passage
+      </h1>
+      <button id="repair" class="primary" type="button" hidden>
+        <span id="repair-icon" aria-hidden="true">↔</span>
+        <span id="repair-label">Fix sample order</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="frame">
+    <section class="intro" aria-labelledby="sample-heading">
+      <p class="tagline">Keep comic dialogue in order.</p>
+      <h2 id="sample-heading"><span id="outcome-icon" aria-hidden="true" hidden></span><span id="outcome">Loading the comic sample…</span></h2>
+      <div id="intro-actions" class="intro-actions" hidden>
+        <p id="first-step">Use <strong>Fix sample order</strong> to update both views.</p>
+        <button id="open-reader" class="secondary reader-entry" type="button" aria-haspopup="dialog">Open reader <span aria-hidden="true">→</span></button>
+      </div>
+      <p class="privacy">Runs entirely in your browser. Nothing is uploaded or sent.</p>
+      <noscript><p>Enable JavaScript to try the comic sample.</p></noscript>
+    </section>
+    <p id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+
+    <section id="sequence-summary" class="sequence-summary" aria-labelledby="sequence-title" hidden>
+      <h2 id="sequence-title">Compare these two lines</h2>
+      <div class="sequence-row">
+        <h3 id="summary-page-title">Whole page</h3>
+        <ol id="summary-page" aria-labelledby="summary-page-title" role="list"></ol>
+      </div>
+      <div class="sequence-row">
+        <h3 id="summary-reader-title">One panel</h3>
+        <ol id="summary-reader" aria-labelledby="summary-reader-title" role="list"></ol>
+      </div>
+    </section>
+
+    <div id="workspace" class="workspace" hidden>
+      <section class="card whole" aria-labelledby="whole-title">
+        <div class="card-header">
+          <h2 id="whole-title">Whole page</h2>
+          <ul class="legend" aria-label="Speech balloon numbers" role="list">
+            <li><span class="badge badge-page">Page</span> Whole-page position</li>
+            <li><span class="badge badge-reader">Reader</span> One-panel position</li>
+          </ul>
+        </div>
+        <div id="whole-page" class="whole-page" role="group" aria-label="Comic panels with fixed positions"></div>
+      </section>
+
+      <div class="side">
+        <section class="card preview" aria-labelledby="preview-title">
+          <div class="card-header">
+            <h2 id="preview-title">One panel at a time</h2>
+          </div>
+          <ol id="preview-strip" class="preview-strip" aria-label="Panels in one-panel order" role="list"></ol>
+        </section>
+
+        <section class="card editing" aria-labelledby="order-title">
+          <div class="card-header order-header">
+            <h2 id="order-title">Panel order</h2>
+            <p id="order-instruction">Use the arrows to change the one-panel sequence and update the Reader badges on the whole page.</p>
+          </div>
+          <ol id="panel-order" class="panel-order" aria-label="Reorder panels" aria-describedby="order-instruction" role="list"></ol>
+        </section>
+      </div>
+    </div>
+
+    <div class="project-notes">
+      <section aria-labelledby="how-title">
+        <h2 id="how-title">How it works</h2>
+        <p>Panel Passage uses the positions of comic panels and speech balloons to work out how the page reads. It compares that order with the one-panel sequence and flags balloons that trade places. Fix the sample in one click or use the arrows to move individual panels. The numbered balloons, reader, and keyboard order of the dialogue previews update together.</p>
+      </section>
+
+      <section aria-labelledby="testing-title">
+        <h2 id="testing-title">How testing shaped it</h2>
+        <div class="bench-table">
+          <table aria-labelledby="testing-title">
+            <thead>
+              <tr><th scope="col">Metric</th><th scope="col">v1</th><th scope="col">v2</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Swapped panels detected</th><td>400/400 (100.00%)</td><td>400/400 (100.00%)</td></tr>
+              <tr><th scope="row">Swapped balloons detected</th><td>0/400 (0.00%)</td><td>400/400 (100.00%)</td></tr>
+              <tr><th scope="row">Tall panel in wrong row detected</th><td>0/100 (0.00%)</td><td>100/100 (100.00%)</td></tr>
+              <tr><th scope="row">Clean pages with false flags</th><td>100/400 (25.00%)</td><td>0/400 (0.00%)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>Panel-swap detection stayed steady as v2 began checking dialogue inside each panel.</li>
+          <li>Comparing individual balloons caught swaps that left the panel list intact.</li>
+          <li>Using the vertical space panels share kept tall panels in their starting row.</li>
+          <li>Keeping the rows separate removed false flags from the generated clean pages.</li>
+        </ul>
+        <p>These are automated tests run by the builder, not user studies. <a href="./TESTING.md">Read the testing log</a>.</p>
+      </section>
+
+      <section aria-labelledby="agents-title">
+        <h2 id="agents-title">For AI agents</h2>
+        <ul>
+          <li>Read the tool instructions and input conventions in <a href="./llms.txt">llms.txt</a>.</li>
+          <li>Use the <a href="./api/panel_passage.json">API JSON Schema</a> to check input and output.</li>
+          <li>Run the Node.js stdio tool from the <a href="./mcp/index.html">MCP folder</a>.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="prior-title">
+        <h2 id="prior-title">Prior work</h2>
+        <ul>
+          <li><strong>Kindle Create — Guided View</strong> is the closest earlier work and shows numbered Kindle panels that authors can reorder. Panel Passage flags dialogue-order disagreements between views. <a href="https://kdp.amazon.com/en_US/help/topic/GJMRD9F78MS9F43R">Amazon KDP</a></li>
+          <li><strong>Nod &amp; Read</strong> detects and orders panels for narrated reading. Panel Passage gives comic authors a way to check and repair the dialogue sequence. <a href="https://github.com/PinedaMiguel/panel-reader">Project repository</a></li>
+          <li><strong>LiveComics — Panel View</strong> lets readers switch between full pages and individual panels. Panel Passage shows both orders side by side for editing. <a href="https://livecomics.to/ja/panel-view">LiveComics</a></li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="credits-title">
+        <h2 id="credits-title">Credits</h2>
+        <p>Built by a solo student entrant. AI coding agents (OpenAI Codex) wrote the code and screen mock-ups under the entrant's direction. Claude Code (Anthropic) coordinated the agents, re-ran and reviewed the tests and screenshots, and recorded the demo video.</p>
+        <p>The site uses browser APIs and ships with no third-party libraries. The bench, tests, and MCP server use Node.js built-ins (MIT, with bundled third-party notices). The earlier schema verification used Python jsonschema (MIT). <a href="./NOTES.md">Dependency and licence notes</a></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="frame">
+      <span>© 2026 Driedsandwich</span>
+      <a href="./LICENSE">MIT licence</a>
+    </div>
+  </footer>
+
+  <dialog id="reader" aria-labelledby="reader-title" aria-describedby="reader-caption">
+    <div class="card-header">
+      <h2 id="reader-title">One-panel reader</h2>
+      <form method="dialog"><button class="secondary close-reader" type="submit" autofocus>Close</button></form>
+    </div>
+    <div class="reader-content">
+      <div id="reader-scene" aria-hidden="true"></div>
+      <p id="reader-caption" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div class="reader-navigation">
+        <button id="previous" class="secondary" type="button"><span aria-hidden="true">←</span> Previous</button>
+        <button id="next" class="secondary" type="button">Next <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Local-file browsers may block relative module imports. These source blocks mirror the tested modules. -->
+  <script id="source-layout" type="text/plain">function compareIds(a, b) {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
+export function inRows(panels, direction, updateBottom) {
+  const side = direction === "rtl" ? -1 : 1;
+  const byX = (a, b) => side * (a.x - b.x);
+  const byTop = (a, b) => a.y - b.y || byX(a, b) || compareIds(a.id, b.id);
+  const topFirst = [...panels].sort(byTop);
+  const result = [];
+  let row = [];
+  let bottom = -Infinity;
+
+  for (const panel of topFirst) {
+    if (panel.y >= bottom) {
+      result.push(...row.sort((a, b) => byX(a, b) || byTop(a, b)));
+      row = [];
+      bottom = panel.y + panel.h;
+    } else {
+      bottom = updateBottom(bottom, panel.y + panel.h);
+    }
+    row.push(panel);
+  }
+  result.push(...row.sort((a, b) => byX(a, b) || byTop(a, b)));
+  return result;
+}
+
+export function orderBalloons(balloons, direction) {
+  const side = direction === "rtl" ? -1 : 1;
+  return [...balloons].sort((a, b) =>
+    a.y - b.y || side * (a.x - b.x) || compareIds(a.id, b.id)
+  );
+}
+
+// Callers supply two permutations of the same identifiers.
+export function inversionsBetween(expected, actual) {
+  const positions = new Map(actual.map((id, index) => [id, index]));
+  const inversions = [];
+  for (const [index, first] of expected.entries()) {
+    for (let next = index + 1; next < expected.length; next++) {
+      const second = expected[next];
+      if (positions.get(first) > positions.get(second)) {
+        inversions.push([first, second]);
+      }
+    }
+  }
+  return inversions;
+}
+</script>
+  <script id="source-panel-passage" type="text/plain">import { inRows, inversionsBetween, orderBalloons } from "./layout.js";
+
+function isId(value) {
+  return typeof value === "string" && value.length > 0;
+}
+
+function indexPage(page) {
+  if (!Array.isArray(page?.panels) || !Array.isArray(page.balloons)) {
+    throw new TypeError("The page needs panels and balloons arrays.");
+  }
+  const balloonsByPanel = new Map();
+  for (const panel of page.panels) {
+    if (!isId(panel?.id) || balloonsByPanel.has(panel.id)) {
+      throw new TypeError("Each panel needs a unique, nonempty id.");
+    }
+    const { x, y, w, h } = panel;
+    if (![x, y, w, h, x + w, y + h].every(Number.isFinite) || w <= 0 || h <= 0) {
+      throw new TypeError(`Panel ${panel.id} needs finite coordinates and positive dimensions.`);
+    }
+    balloonsByPanel.set(panel.id, []);
+  }
+
+  const balloons = new Map();
+  for (const balloon of page.balloons) {
+    if (!isId(balloon?.id) || balloons.has(balloon.id)) {
+      throw new TypeError("Each balloon needs a unique, nonempty id.");
+    }
+    const related = balloonsByPanel.get(balloon.panelId);
+    if (!related) throw new TypeError(`Balloon ${balloon.id} needs an existing panelId.`);
+    if (![balloon.x, balloon.y].every(Number.isFinite)
+      || typeof balloon.speaker !== "string" || typeof balloon.text !== "string") {
+      throw new TypeError(`Balloon ${balloon.id} needs finite coordinates, a speaker and text.`);
+    }
+    related.push(balloon);
+    balloons.set(balloon.id, balloon);
+  }
+  return { panels: page.panels, balloonsByPanel, balloons };
+}
+
+function checkPermutation(actual, expected, label) {
+  const ids = Array.isArray(actual) ? new Set(actual) : null;
+  if (!ids || actual.length !== expected.size || ids.size !== expected.size
+    || ![...ids].every((id) => expected.has(id))) {
+    throw new TypeError(`${label} must contain each expected id exactly once.`);
+  }
+}
+
+function copyOrder(order) {
+  return order.map(({ panelId, balloonIds }) => ({ panelId, balloonIds: [...balloonIds] }));
+}
+
+function checkedOrder(index, order) {
+  const { balloonsByPanel } = index;
+  const panels = Array.isArray(order) ? order.map((entry) => entry?.panelId) : undefined;
+  checkPermutation(panels, balloonsByPanel, "Panel order");
+  for (const { panelId, balloonIds } of order) {
+    const expected = new Set(balloonsByPanel.get(panelId).map(({ id }) => id));
+    checkPermutation(balloonIds, expected, `Balloon order for panel ${panelId}`);
+  }
+  return copyOrder(order);
+}
+
+function orderFromGeometry(index, direction = "ltr") {
+  if (direction !== "ltr" && direction !== "rtl") {
+    throw new TypeError('Direction must be "ltr" or "rtl".');
+  }
+  // A row keeps only its shared vertical span. A tall panel cannot extend it.
+  return inRows(index.panels, direction, Math.min).map(({ id }) => ({
+    panelId: id,
+    balloonIds: orderBalloons(index.balloonsByPanel.get(id), direction)
+      .map((balloon) => balloon.id),
+  }));
+}
+
+function flattenBalloons(order) {
+  return order.flatMap(({ balloonIds }) => balloonIds);
+}
+
+export function visualOrder(page, direction = page?.direction) {
+  return orderFromGeometry(indexPage(page), direction);
+}
+
+export function applyOrder(page, order) {
+  return checkedOrder(indexPage(page), order);
+}
+
+export function viewsFromOrder(order) {
+  const domOrder = flattenBalloons(order);
+  return { onePanelSequence: copyOrder(order), domOrder, focusOrder: [...domOrder] };
+}
+
+function describe(balloon) {
+  return `“${balloon.text}” (${balloon.speaker}, panel ${balloon.panelId})`;
+}
+
+export function compare(page) {
+  const index = indexPage(page);
+  const visual = flattenBalloons(orderFromGeometry(index, page.direction));
+  const authored = flattenBalloons(checkedOrder(index, page.authoredOrder));
+  const comparisons = [{
+    key: "visual-authored",
+    expected: visual,
+    actual: authored,
+    expectedLabel: "The page layout",
+    actualLabel: "The authored sequence",
+  }];
+
+  for (const [property, target] of [["domOrder", "DOM"], ["focusOrder", "focus"]]) {
+    const order = page[property];
+    if (order === undefined) continue;
+    checkPermutation(order, index.balloons, `${target} order`);
+    comparisons.push({
+      key: `authored-${target.toLowerCase()}`,
+      expected: authored,
+      actual: order,
+      expectedLabel: "The authored sequence",
+      actualLabel: `The ${target} order`,
+    });
+  }
+
+  return comparisons.flatMap(({ key, expected, actual, expectedLabel, actualLabel }) =>
+    inversionsBetween(expected, actual).map(([expectedFirst, expectedSecond]) => {
+      const first = describe(index.balloons.get(expectedFirst));
+      const second = describe(index.balloons.get(expectedSecond));
+      return {
+        comparison: key,
+        expectedFirst,
+        expectedSecond,
+        reason: `${expectedLabel} puts ${first} before ${second}. ${actualLabel} reverses them.`,
+      };
+    })
+  );
+}
+</script>
+  <script id="source-sample-page" type="text/plain">export const samplePage = {
+  panels: [
+    { id: "1", x: 0, y: 0, w: 200, h: 120 },
+    { id: "2", x: 210, y: 0, w: 200, h: 120 },
+    { id: "3", x: 0, y: 130, w: 200, h: 120 },
+    { id: "4", x: 210, y: 130, w: 200, h: 120 },
+  ],
+  balloons: [
+    { id: "ask", panelId: "1", speaker: "Turtle", text: "Can you reach that leaf?", x: 8, y: 8 },
+    { id: "offer", panelId: "2", speaker: "Bird", text: "Here you go", x: 218, y: 8 },
+    { id: "thanks", panelId: "3", speaker: "Turtle", text: "Thank you", x: 8, y: 138 },
+    { id: "reply", panelId: "4", speaker: "Bird", text: "You're welcome", x: 218, y: 138 },
+  ],
+  authoredOrder: [
+    { panelId: "1", balloonIds: ["ask"] },
+    { panelId: "2", balloonIds: ["offer"] },
+    { panelId: "4", balloonIds: ["reply"] },
+    { panelId: "3", balloonIds: ["thanks"] },
+  ],
+};
+</script>
+  <script type="module">
+    const byId = (id) => document.getElementById(id);
+    const readSource = (name) => byId(`source-${name}`).textContent;
+    const localModule = (source) => `data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`;
+
+    try {
+      const layoutUrl = localModule(readSource("layout"));
+      const coreUrl = localModule(readSource("panel-passage").replace('"./layout.js"', JSON.stringify(layoutUrl)));
+      const [core, { samplePage }] = await Promise.all([
+        import(coreUrl),
+        import(localModule(readSource("sample-page"))),
+      ]);
+      startSample(core, samplePage);
+    } catch (error) {
+      byId("outcome").textContent = "The comic sample could not start.";
+      console.error(error);
+    }
+
+    function startSample({ applyOrder, compare, viewsFromOrder, visualOrder }, sample) {
+      const pageOrder = visualOrder(sample);
+      const pageRanks = new Map(pageOrder.flatMap(({ balloonIds }) => balloonIds)
+        .map((id, index) => [id, index + 1]));
+      const balloons = new Map(sample.balloons.map((balloon) => [balloon.id, balloon]));
+      const { expectedFirst, expectedSecond } = compare(sample)[0];
+      const summaryIds = [expectedFirst, expectedSecond];
+      const reader = byId("reader");
+      const previous = byId("previous");
+      const next = byId("next");
+      let authoredOrder = applyOrder(sample, sample.authoredOrder);
+      let views;
+      let readingRanks;
+      let flagged;
+      let readerIndex = 0;
+      let readerOpener;
+
+      const poses = {
+        ask: { turtle: [63, 85], bird: [169, 59], leaf: [195, 27] },
+        offer: { turtle: [63, 85], bird: [153, 75], leaf: [113, 65] },
+        thanks: { turtle: [69, 85], bird: [160, 78], leaf: [100, 91] },
+        reply: { turtle: [63, 85], bird: [166, 61], leaf: [95, 91] },
+      };
+
+      const turtle = `
+        <path d="M-27-3l-8 4 7 2M-19 5l-4 7h8l4-6M5 5l3 7h7l-2-7" fill="var(--art-shade)"/>
+        <path d="M4-4c0-5 6-10 12-10 7 0 11 4 11 9 0 5-5 6-10 6l-5 4" fill="var(--art-shade)"/>
+        <path d="M-28 3c0-14 10-24 23-24 12 0 22 8 23 23-12 7-35 7-46 1Z" fill="var(--art-dark)"/>
+        <path d="M-22-5c10 4 23 4 35 0M-16-16l5 13M-2-20 2-4m7-12L7-4" stroke="var(--art-light)"/>
+        <circle cx="20" cy="-8" r="1.25" stroke="none" fill="var(--ink)"/>
+      `;
+
+      const bird = `
+        <path d="M6 4l19-9-7 13-11 4M4 13l-1 7m10-8 1 7m-15 1h4m8-1h5" fill="var(--art-shade)"/>
+        <path d="M-13-6l-10 4 10 3" fill="var(--art-shade)"/>
+        <path d="M-15-5a9 9 0 0 1 18 0C17-4 23 3 17 8 9 17-9 14-11 5c-3-2-4-6-4-10Z" fill="var(--art-light)"/>
+        <path d="M4 0c5 0 9 2 12 5-5 4-10 4-16 2" fill="var(--art-shade)"/>
+        <circle cx="-9" cy="-7" r="1.35" stroke="none" fill="var(--ink)"/>
+      `;
+
+      function make(tag, className, label) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (label !== undefined) element.textContent = label;
+        return element;
+      }
+
+      function speechScene(balloonId) {
+        const { speaker, text } = balloons.get(balloonId);
+        const { turtle: turtlePosition, bird: birdPosition, leaf } = poses[balloonId];
+        const frame = make("span", "scene");
+        frame.dataset.speaker = speaker.toLowerCase();
+        frame.setAttribute("aria-hidden", "true");
+
+        const stage = make("span", "art");
+        stage.innerHTML = `
+          <svg viewBox="0 0 240 114" focusable="false" aria-hidden="true">
+            <g fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path class="scenery" d="M3 99c30-5 49-5 80-3 45 4 71-4 99-4s38 2 55 6M238 12c-16 5-31 11-49 12m27-1 15 5m-32-5-9-9M15 93l-3-6m5 6 4-4m193 0-4-5m6 5 2-7" />
+              <g transform="translate(${turtlePosition.join(" ")})">${turtle}</g>
+              <g transform="translate(${birdPosition.join(" ")})">${bird}</g>
+              <path transform="translate(${leaf.join(" ")})" d="M-9 2c4-7 11-8 17-5C5 4-3 6-9 2Zm0 0 11-3" fill="var(--art-shade)"/>
+            </g>
+          </svg>`;
+
+        const balloon = make("span", "balloon");
+        balloon.append(make("span", "dialogue", text));
+        const badges = make("span", "scene-badges");
+        badges.append(
+          make("span", "badge badge-page", `Page ${pageRanks.get(balloonId)}`),
+          make("span", "badge badge-reader", `Reader ${readingRanks.get(balloonId)}`),
+        );
+        frame.append(stage, badges);
+        if (flagged.has(balloonId)) frame.append(make("span", "mismatch", "! Mismatch"));
+        frame.append(balloon);
+        return frame;
+      }
+
+      function dialogueLabel(id) {
+        const { speaker, text } = balloons.get(id);
+        return `${speaker}: “${text}”`;
+      }
+
+      function sceneLabel(id) {
+        const mismatch = flagged.has(id) ? " Order mismatch." : "";
+        return `${dialogueLabel(id)}. Page position ${pageRanks.get(id)}. Reader position ${readingRanks.get(id)}.${mismatch}`;
+      }
+
+      function drawSequence(list, ranks) {
+        const ids = [...summaryIds].sort((first, second) => ranks.get(first) - ranks.get(second));
+        const items = ids.map((id) => {
+          const rank = ranks.get(id);
+          const item = make("li");
+          item.value = rank;
+          item.append(make("span", "sequence-rank", `${rank}. `), make("span", "", balloons.get(id).text));
+          return item;
+        });
+        list.replaceChildren(...items);
+      }
+
+      function drawPage() {
+        const panels = views.onePanelSequence.map(({ panelId, balloonIds: [id] }) => {
+          const scene = speechScene(id);
+          scene.dataset.panel = panelId;
+          scene.setAttribute("role", "img");
+          scene.removeAttribute("aria-hidden");
+          scene.setAttribute("aria-label", sceneLabel(id));
+          return scene;
+        });
+        byId("whole-page").replaceChildren(...panels);
+      }
+
+      function drawPreviews() {
+        const cards = views.onePanelSequence.map(({ balloonIds: [id] }, index) => {
+          const item = make("li");
+          const trigger = make("button", "preview-button");
+          trigger.type = "button";
+          trigger.setAttribute("aria-label",
+            `Read panel ${index + 1} of ${views.onePanelSequence.length}. ${sceneLabel(id)}`);
+          trigger.setAttribute("aria-haspopup", "dialog");
+          trigger.append(speechScene(id));
+          trigger.addEventListener("click", () => openPanel(index, trigger));
+          item.append(trigger);
+          return item;
+        });
+        byId("preview-strip").replaceChildren(...cards);
+      }
+
+      function moveControl(text, index, delta, id) {
+        const button = make("button", "move-button");
+        button.type = "button";
+        const arrow = make("span", "", delta < 0 ? "↑" : "↓");
+        arrow.setAttribute("aria-hidden", "true");
+        button.append(arrow);
+        button.setAttribute("aria-label", `Move “${text}” ${delta < 0 ? "up" : "down"}`);
+        const target = index + delta;
+        button.disabled = target < 0 || target >= authoredOrder.length;
+        button.addEventListener("click", () => {
+          const updated = [...authoredOrder];
+          [updated[index], updated[target]] = [updated[target], updated[index]];
+          const controls = update(updated);
+          const pair = controls[target];
+          const preferred = pair[delta < 0 ? 0 : 1];
+          (preferred.disabled ? pair.find((control) => !control.disabled) : preferred).focus();
+          announce(`Moved ${dialogueLabel(id)} to position ${target + 1}. ${resultText()}.`);
+        });
+        return button;
+      }
+
+      function drawOrder() {
+        const rows = [];
+        const controls = views.onePanelSequence.map(({ balloonIds: [id] }, index) => {
+          const { text } = balloons.get(id);
+          const row = make("li", "order-row");
+          const rank = make("span", "row-rank", index + 1);
+          const line = make("span", "order-dialogue", text);
+          if (flagged.has(id)) {
+            const marker = make("span", "row-flag", "↔");
+            marker.setAttribute("aria-hidden", "true");
+            line.append(marker, make("span", "sr-only", " (out of order)"));
+          }
+          const buttons = make("div", "move-controls");
+          const pair = [moveControl(text, index, -1, id), moveControl(text, index, 1, id)];
+          buttons.append(...pair);
+          row.append(rank, line, buttons);
+          rows.push(row);
+          return pair;
+        });
+        byId("panel-order").replaceChildren(...rows);
+        return controls;
+      }
+
+      function resultText() {
+        if (flagged.size === 0) return "Both reading orders match";
+        if (flagged.size === 2 && summaryIds.every((id) => flagged.has(id))) {
+          const [first, second] = summaryIds.map((id) => balloons.get(id).text);
+          return `“${first}” and “${second}” are swapped`;
+        }
+        return `${flagged.size} balloons arrive out of order`;
+      }
+
+      function update(order) {
+        authoredOrder = applyOrder(sample, order);
+        views = viewsFromOrder(authoredOrder);
+        readingRanks = new Map(views.domOrder.map((id, index) => [id, index + 1]));
+        flagged = new Set(compare({ ...sample, authoredOrder })
+          .flatMap(({ expectedFirst, expectedSecond }) => [expectedFirst, expectedSecond]));
+        const matches = flagged.size === 0;
+        byId("sample-heading").classList.toggle("matched", matches);
+        byId("outcome-icon").hidden = !matches;
+        byId("outcome-icon").textContent = "✓";
+        byId("outcome").textContent = resultText();
+        byId("repair-label").textContent = matches ? "Reset sample" : "Fix sample order";
+        byId("repair-icon").textContent = matches ? "↺" : "↔";
+        byId("repair").classList.toggle("is-reset", matches);
+        byId("first-step").hidden = matches;
+        byId("open-reader").classList.toggle("is-prominent", matches);
+        drawSequence(byId("summary-page"), pageRanks);
+        drawSequence(byId("summary-reader"), readingRanks);
+        drawPage();
+        drawPreviews();
+        return drawOrder();
+      }
+
+      function announce(message) {
+        byId("announcement").textContent = message;
+      }
+
+      function showPanel(index) {
+        readerIndex = index;
+        const { balloonIds: [id] } = views.onePanelSequence[index];
+        byId("reader-scene").replaceChildren(speechScene(id));
+        byId("reader-caption").textContent =
+          `Panel ${index + 1} of ${views.onePanelSequence.length} · ${sceneLabel(id)}`;
+        previous.disabled = index === 0;
+        next.disabled = index === views.onePanelSequence.length - 1;
+        if (document.activeElement === previous && previous.disabled) next.focus();
+        if (document.activeElement === next && next.disabled) previous.focus();
+      }
+
+      function openPanel(index, opener) {
+        readerOpener = opener;
+        showPanel(index);
+        reader.showModal();
+      }
+
+      function step(delta) {
+        const destination = readerIndex + delta;
+        if (destination >= 0 && destination < views.onePanelSequence.length) showPanel(destination);
+      }
+
+      byId("repair").addEventListener("click", () => {
+        const reset = flagged.size === 0;
+        update(reset ? sample.authoredOrder : pageOrder);
+        announce(`${reset ? "Sample reset." : "Sample order fixed."} ${resultText()}.`);
+      });
+
+      const open = byId("open-reader");
+      open.addEventListener("click", () => openPanel(0, open));
+      previous.addEventListener("click", () => step(-1));
+      next.addEventListener("click", () => step(1));
+      reader.addEventListener("close", () => readerOpener?.focus());
+      reader.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          step(event.key === "ArrowLeft" ? -1 : 1);
+        }
+      });
+
+      update(authoredOrder);
+      byId("intro-actions").hidden = false;
+      byId("sequence-summary").hidden = false;
+      byId("workspace").hidden = false;
+      byId("repair").hidden = false;
+    }
+  </script>
+</body>
+</html>

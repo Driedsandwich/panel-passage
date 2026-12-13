@@ -1,0 +1,28 @@
+# Panel Passage
+
+Use the read-only panel_passage MCP tool to check whether comic dialogue has the
+same order in a whole-page layout and an authored one-panel sequence. The tool
+works with supplied coordinates and IDs. It does not read images or infer which
+line answers another.
+
+Launch with node mcp/server.js from files/, or give your MCP client the absolute
+path to mcp/server.js as an argument to node. The server uses stdio and requires
+no install. Discover the input and output schemas with tools/list or read
+api/panel_passage.json.
+
+Send a page with panels (id, x, y, w, h), balloons (id, panelId, speaker, text,
+x, y) and authoredOrder (a list of entries with panelId and balloonIds). Use
+consistent page coordinates increasing rightward and downward. Each panel ID
+must appear exactly once in the authored order, and each balloon ID exactly
+once under its own panel. Select direction ltr or rtl on the page. The default
+is ltr. Optional page.domOrder and page.focusOrder are flat lists of all balloon
+IDs in their observed DOM and keyboard-focus order.
+
+Each inversion gives the comparison, the two balloon IDs in expected order and
+a plain reason. Findings describe the original page. Omit the top-level order
+argument to propose the geometry-derived order, or supply a complete order
+list to generate views from an explicit choice. Read output.order as the single
+grouped order. onePanelSequence follows that grouping, and domOrder and
+focusOrder are both flat projections of its balloon IDs. To check a revision,
+pass output.order as the next page.authoredOrder and use the new observed
+DOM and focus orders if available.

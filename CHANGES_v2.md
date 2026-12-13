@@ -1,0 +1,19 @@
+# Panel Passage v2 changes
+
+The fix descriptions below quote the supplied screenshot review, section 6, “Top five fixes.” The favicon requirement comes from the task brief.
+
+| Requested fix | What changed | How it was verified | Status |
+| --- | --- | --- | --- |
+| “On phones, put a compact before-or-after sequence summary above the full comic so the change is visible without scrolling.” | The phone layout shows the whole-page and one-panel positions of “Thank you” and “You're welcome” just above the comic. The rows show the current order and update after a fix, reset or manual move. | The Node test checks placement in the markup, the initial sequences and the updates. The 360 px fold check requires Chromium. | Partial |
+| “Name ‘Thank you’ and ‘You’re welcome’ in the initial status so visitors know which lines to compare.” | The heading names both lines as swapped. The matching state confirms “Both reading orders match.” | The Node test checks the initial heading, fixed heading and live announcement. | Done |
+| “Repeat a clear mismatch cue across the whole-page and one-panel views, and make the two badge meanings easier to read.” | Flagged panels carry a visible “! Mismatch” cue in the comic, preview and reader. Badges spell out “Page” and “Reader.” Accessible scene labels give both positions and announce the mismatch. | The Node tests check both cues, badge labels and values, the accessible descriptions and cue removal. They also check the new contrast pairs. | Done |
+| “Add one short instruction beside **Panel order** explaining how the arrows affect both views.” | The instruction connects the arrows to the one-panel sequence and the Reader badges on the whole page. The reorder list references the instruction for assistive technology. | The Node test checks the instruction, both view updates, the status announcement and focus retention after moving a panel. | Done |
+| “Make **Open reader** easier to find after the fix, especially on phones.” | Open reader now sits beside the status above the comic. It gains the primary button style when the orders match, including after a manual correction. | The Node test checks placement, the switch in emphasis, the corrected dialogue in the reader and return of focus. The phone viewport and real keyboard navigation checks require Chromium. | Partial |
+| “Add `<link rel="icon" href="data:,">` (or an inline SVG data icon)” | The landing page uses the same empty data favicon as the MCP page. | The Node test checks both declarations. The browser network check requires Chromium. | Partial |
+
+## Test results
+
+- `node --test` exited successfully. The default runner in this sandbox reported **4 test files, 4 passed, 0 failed, 0 cancelled, 0 skipped, 0 todo** at the file level.
+- `node --test --test-isolation=none`, with the local Playwright and Chromium binaries supplied, reported **19 individual tests, 18 passed, 0 failed, 0 cancelled, 1 skipped, 0 todo**. Chromium could not start in the sandbox and reported `Operation not permitted`. The 360 px layout and horizontal overflow, real keyboard and reduced-motion behavior, and browser checks for `file://`, subfolder assets and favicon requests remain unconfirmed. The contrast tests cover the specified color pairs. Full WCAG 2.2 AA conformance remains unconfirmed.
+- All 11 existing cases passed. The MCP tests still exercise the real server over stdio and use temporary files for the three streams because this sandbox blocks Node's child-process sockets.
+- A recursive byte comparison against the supplied copy found no differences in `core/` or `bench/`. Site assets are local and loaded using relative paths. Playwright is optional and used only for browser testing. To run the browser test with a locally installed Playwright, set `PANEL_PASSAGE_PLAYWRIGHT` to its module entry and, if needed, `PANEL_PASSAGE_CHROMIUM` to the Chromium executable, then run `node --test --test-isolation=none`.

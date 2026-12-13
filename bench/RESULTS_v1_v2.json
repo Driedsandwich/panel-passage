@@ -1,0 +1,49 @@
+{
+  "seed": 20261212,
+  "layouts": 400,
+  "cases": 1300,
+  "v1": {
+    "swapped_panels": {
+      "matched": 400,
+      "total": 400,
+      "rate": "100.00%"
+    },
+    "swapped_balloons": {
+      "matched": 0,
+      "total": 400,
+      "rate": "0.00%"
+    },
+    "tall_panel_wrong_row": {
+      "matched": 0,
+      "total": 100,
+      "rate": "0.00%"
+    },
+    "clean_pages": {
+      "matched": 100,
+      "total": 400,
+      "rate": "25.00%"
+    }
+  },
+  "v2": {
+    "swapped_panels": {
+      "matched": 400,
+      "total": 400,
+      "rate": "100.00%"
+    },
+    "swapped_balloons": {
+      "matched": 400,
+      "total": 400,
+      "rate": "100.00%"
+    },
+    "tall_panel_wrong_row": {
+      "matched": 100,
+      "total": 100,
+      "rate": "100.00%"
+    },
+    "clean_pages": {
+      "matched": 0,
+      "total": 400,
+      "rate": "0.00%"
+    }
+  }
+}
