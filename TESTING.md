@@ -31,3 +31,9 @@ I ran `node bench/run.js` on the same generated inputs.
 | Clean pages with false flags | 0/400 (0.00%) |
 
 Panel-swap detection stayed at `400/400 (100.00%)`. The measured changes were in balloon swaps, spanning panels and clean-page flags. The [benchmark output](bench/RESULTS.md) and [JSON](bench/RESULTS_v1_v2.json) contain the side-by-side results.
+
+## Re-check on the builder's Mac (Claude Code, 2026-12-13)
+
+The coding agents' sandbox could not start Chromium, so Claude Code re-ran the checks on the builder's Mac.
+
+`node --test` with `PANEL_PASSAGE_PLAYWRIGHT` and `PANEL_PASSAGE_CHROMIUM` set: 19 tests, 19 passed, 0 failed, 0 skipped. This includes the Chromium test of the 360 px viewport, keyboard reader and offline subfolder that the sandbox had to skip. Pages were served locally and also opened directly from the files (file://). At 1440 px and 360 px wide, Chromium reported no console errors and no horizontal overflow, and the main button worked in both widths. The button checked was **Fix sample order**.
